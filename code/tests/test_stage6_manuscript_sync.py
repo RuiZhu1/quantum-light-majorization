@@ -300,7 +300,7 @@ class TestStage6ManuscriptSync(unittest.TestCase):
         ):
             self.assertIn(required_fig, fig_code, f"Missing Scheme A / usetex setting '{required_fig}' in make_figures.py")
 
-        # Verify Fig. 2(c) nu=0 phase coverage matches CSV 1-to-1 in both make_figures.py and main.tex caption
+        # Verify Fig. 2(c) nu=0 phase coverage matches CSV 1-to-1 in both make_figures.py and clean main.tex caption
         with (DATA_DIR / "stage3" / "scan5_classical_phase_diagram.csv").open(encoding="utf-8") as fh:
             csv_nu0_phases = sorted({
                 r["attainment_phase"]
@@ -311,16 +311,36 @@ class TestStage6ManuscriptSync(unittest.TestCase):
         fig2_match = re.search(r"\\begin\{figure\}.*?\\label\{fig:fig2\}.*?\\end\{figure\}", tex_no_comments, re.S)
         self.assertIsNotNone(fig2_match, "Missing fig:fig2 figure block in paper/main.tex")
         fig2_block = fig2_match.group(0)
+        phase_caption_map = {
+            "E0/off_off/attained": r"$E_0$ + \emph{off/off}, attained",
+            "E0/off_off/non_attained": r"$E_0$ + \emph{off/off}, unattained",
+            "E0/off_on/attained": r"$E_0$ + \emph{off/on}, attained",
+            "E0/off_on/non_attained": r"$E_0$ + \emph{off/on}, unattained",
+            "E0/on_on/non_attained": r"$E_0$ + \emph{on/on}, unattained",
+            "E1/off_on/attained": r"$E_1$ + \emph{off/on}, attained",
+            "E1/on_on/non_attained": r"$E_1$ + \emph{on/on}, unattained",
+        }
+        phantom_caption_map = {
+            "E1/off_off/attained": r"$E_1$ + \emph{off/off}, attained",
+            "E1/off_on/non_attained": r"$E_1$ + \emph{off/on}, unattained",
+            "E1/on_on/attained": r"$E_1$ + \emph{on/on}, attained",
+        }
         for phase in csv_nu0_phases:
             self.assertIn(f'"{phase}"', fig_code, f"Fig. 2(c) phase '{phase}' missing from make_figures.py")
-            tex_phase = phase.replace("_", r"\_")
-            self.assertIn(tex_phase, fig2_block, f"Fig. 2(c) phase '{tex_phase}' missing from fig:fig2 caption")
-        for phantom_phase in ("E1/off_off/attained", "E1/off_on/non_attained", "E1/on_on/attained"):
+            caption_lbl = phase_caption_map[phase]
+            self.assertIn(caption_lbl, fig2_block, f"Fig. 2(c) label '{caption_lbl}' missing from fig:fig2 caption")
+        for phantom_phase, phantom_lbl in phantom_caption_map.items():
             self.assertNotIn(f'"{phantom_phase}"', fig_code, f"Phantom Fig. 2(c) phase '{phantom_phase}' in make_figures.py")
-            self.assertNotIn(phantom_phase.replace("_", r"\_"), fig2_block, f"Phantom Fig. 2(c) phase '{phantom_phase}' in fig:fig2 caption")
+            self.assertNotIn(phantom_lbl, fig2_block, f"Phantom Fig. 2(c) label '{phantom_lbl}' in fig:fig2 caption")
 
         # Verify physics-journal narrative structure in main text (before \appendix)
         main_body, appendix_body = tex_no_comments.split(r"\appendix", 1)
+        for code_jargon in (r"off\_off", r"off\_on", r"on\_on", r"non\_attained", "data/stage3/"):
+            self.assertNotIn(
+                code_jargon,
+                main_body,
+                f"Code-style label or repo path '{code_jargon}' should not appear in main text",
+            )
         sec1_match = re.search(r"\\section\{Introduction\}.*?(?=\\section\{)", main_body, re.S)
         self.assertIsNotNone(sec1_match)
         self.assertIn(r"Fig.~\ref{fig:fig1}", sec1_match.group(0))
