@@ -490,7 +490,20 @@ def make_fig2_scheme_and_phases(legend_mode: str = "caption") -> Dict[str, str]:
     ax_c.plot(
         [1.15], [0.22], "*", color=PALETTE["red"], markersize=7.5,
         markeredgecolor="#111111", markeredgewidth=0.5, label=r"Flagship ($1.15,0.22$)",
+        zorder=6,
     )
+
+    region_pills = [
+        (0.27, 0.96, r"\emph{off/off}", "#1A5276"),
+        (0.99, 1.45, r"\emph{off/on}", "#873600"),
+        (1.42, 0.58, r"\emph{on/on}", PALETTE["navy"]),
+    ]
+    for rx, ry, rtxt, rcol in region_pills:
+        ax_c.text(
+            rx, ry, rtxt,
+            ha="center", va="center", fontsize=5.8, color=rcol, zorder=7,
+            bbox=dict(boxstyle="round,pad=0.14", facecolor="white", edgecolor=rcol, alpha=0.88, lw=0.55),
+        )
 
     ax_c.set_xlim(0.0, 2.25)
     ax_c.set_ylim(0.0, 2.05)
